@@ -1,56 +1,170 @@
-%{!?python_sitelib: %global python_sitelib %(%{__python} -c "from distutils.sysconfig import get_python_lib; print get_python_lib()")}
-
 %global srcname paramiko
 
-Name:           python-paramiko
-Version:        1.12.4
-Release:        1%{?dist}
-Summary:        SSH2 protocol library for python
+%if 0%{?rhel} && 0%{?rhel} <= 7
+%bcond_with weak_deps
+%bcond_with python3
+%else
+%bcond_without weak_deps
+%bcond_without python3
+%endif
 
-Group:          Development/Libraries
+Name:          python-%{srcname}
+Version:       2.1.1
+Release:       2%{?dist}
+Provides:       python2-paramiko = %{version}-%{release}
+Summary:       SSH2 protocol library for python
+
 # No version specified.
-License:        LGPLv2+
-URL:            https://github.com/paramiko/paramiko/
-Source0:        http://pypi.python.org/packages/source/p/paramiko/paramiko-%{version}.tar.gz
+License:       LGPLv2+
+URL:           https://github.com/paramiko/paramiko
+Source0:       %{url}/archive/%{version}/%{srcname}-%{version}.tar.gz
 
-BuildArch:      noarch
+BuildArch:     noarch
 
+Requires:      python-cryptography
+BuildRequires: python2-devel
 BuildRequires: python-setuptools
-BuildRequires: python-crypto >= 2.1
-BuildRequires: python-ecdsa
-Requires:      python-crypto >= 2.1
-Requires:      python-ecdsa
+BuildRequires: python-cryptography
+%global paramiko_desc \
+Paramiko (a combination of the esperanto words for "paranoid" and "friend") is\
+a module for python 2.3 or greater that implements the SSH2 protocol for secure\
+(encrypted and authenticated) connections to remote machines. Unlike SSL (aka\
+TLS), the SSH2 protocol does not require heirarchical certificates signed by a\
+powerful central authority. You may know SSH2 as the protocol that replaced\
+telnet and rsh for secure access to remote shells, but the protocol also\
+includes the ability to open arbitrary channels to remote services across an\
+encrypted tunnel. (This is how sftp works, for example.)\
 
 %description
-Paramiko (a combination of the esperanto words for "paranoid" and "friend") is
-a module for python 2.3 or greater that implements the SSH2 protocol for secure
-(encrypted and authenticated) connections to remote machines. Unlike SSL (aka
-TLS), the SSH2 protocol does not require heirarchical certificates signed by a
-powerful central authority. You may know SSH2 as the protocol that replaced
-telnet and rsh for secure access to remote shells, but the protocol also
-includes the ability to open arbitrary channels to remote services across an
-encrypted tunnel. (This is how sftp works, for example.)
+%{paramiko_desc}
+
+%if %{with weak_deps}
+Recommends:    python-gssapi
+%endif
+
+%if %{with python3}
+%package -n python%{python3_pkgversion}-%{srcname}
+Summary:       SSH2 protocol library for python
+%{?python_provide:%python_provide python%{python3_pkgversion}-%{srcname}}
+BuildRequires: python%{python3_pkgversion}-devel
+BuildRequires: python%{python3_pkgversion}-setuptools
+BuildRequires: python%{python3_pkgversion}-cryptography
+Requires:      python%{python3_pkgversion}-cryptography
+%if %{with weak_deps}
+Recommends:    python%{python3_pkgversion}-gssapi
+%endif
+
+%description -n python%{python3_pkgversion}-%{srcname}
+%{paramiko_desc}
+
+Python 3 version.
+%endif
+
+%package doc
+Summary:       Docs and demo for SSH2 protocol library for python
+BuildRequires: /usr/bin/sphinx-build
+BuildRequires: python-sphinx-theme-alabaster
+Requires:      %{name} = %{version}-%{release}
+
+%description doc
+%{paramiko_desc}
+
+This is the documentation and demos.
 
 %prep
-%setup -q -n %{srcname}-%{version}
+%autosetup -n %{srcname}-%{version}
 
-%{__chmod} a-x demos/*
-%{__sed} -i -e '/^#!/,1d' demos/*
+chmod a-x demos/*
+sed -i -e '/^#!/,1d' demos/*
 
 %build
-%{__python} setup.py build
+CFLAGS="%{optflags}" %{__python} setup.py %{?py_setup_args} build --executable="%{__python2} -s"
+%if %{with python3}
+%py3_build
+%endif
 
 %install
-%{__python} setup.py install --skip-build --root %{buildroot}
+CFLAGS="%{optflags}" %{__python} setup.py %{?py_setup_args} install -O1 --skip-build --root %{buildroot}
+%if %{with python3}
+%py3_install
+%endif
+
+sphinx-build -b html sites/docs/ html/
+rm -f html/.buildinfo
 
 %check
-python ./test.py
+%{__python2} ./test.py --no-sftp --no-big-file
+%if %{with python3}
+%{__python3} ./test.py --no-sftp --no-big-file
+%endif
 
-%files
-%doc LICENSE PKG-INFO README docs/ demos/
-%{python_sitelib}/*
+%files -n python-%{srcname}
+%license LICENSE
+%doc NEWS README.rst
+%{python2_sitelib}/%{srcname}-*.egg-info/
+%{python2_sitelib}/%{srcname}/
+
+%if %{with python3}
+%files -n python%{python3_pkgversion}-%{srcname}
+%license LICENSE
+%doc NEWS README.rst
+%{python3_sitelib}/%{srcname}-*.egg-info/
+%{python3_sitelib}/%{srcname}/
+%endif
+
+%files doc
+%doc html/ demos/
 
 %changelog
+* Fri May 12 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.1.1-2
+- Rebuild for RHEL 7.4 Extras
+
+* Thu Jan 05 2017 Troy Dawson <tdawson@redhat.com> 2.1.1-1
+- Update to 2.1.1
+
+* Fri Jul 08 2016 Jon Schlueter <jschluet@redhat.com> 2.0.0-1.0
+- Rebuild
+
+* Fri Apr 29 2016 Igor Gnatenko <ignatenko@redhat.com> - 2.0.0-1
+- Update to 2.0.0 (RHBZ #1331737)
+
+* Sun Mar 27 2016 Igor Gnatenko <i.gnatenko.brain@gmail.com> - 1.16.0-1
+- Update to 1.16.0
+- Adopt to new packaging guidelines
+
+* Thu Feb 04 2016 Fedora Release Engineering <releng@fedoraproject.org> - 1.15.2-5
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_24_Mass_Rebuild
+
+* Tue Nov 10 2015 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 1.15.2-4
+- Rebuilt for https://fedoraproject.org/wiki/Changes/python3.5
+
+* Thu Jun 18 2015 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 1.15.2-3
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_23_Mass_Rebuild
+
+* Sun Mar 22 2015 Peter Robinson <pbrobinson@fedoraproject.org> 1.15.2-2
+- Use %%license
+- Move duplicated docs to single doc sub package
+- Remove old F-15 conditionals
+
+* Tue Dec 23 2014 Athmane Madjoudj <athmane@fedoraproject.org> 1.15.2-1
+- Update to 1.15.2
+
+* Mon Nov 24 2014 Athmane Madjoudj <athmane@fedoraproject.org> 1.15.1-5
+- Add conditional to exclude EL since does not have py3
+
+* Sat Nov 15 2014 Athmane Madjoudj <athmane@fedoraproject.org> 1.15.1-4
+- py3dir creation should be in prep section
+
+* Fri Nov 14 2014 Athmane Madjoudj <athmane@fedoraproject.org> 1.15.1-3
+- Build each pkg in a clean dir
+
+* Fri Nov 14 2014 Athmane Madjoudj <athmane@fedoraproject.org> 1.15.1-2
+- Add support for python3
+- Add BR -devel for python macros.
+
+* Fri Oct 17 2014 Jeffrey C. Ollie <jeff@ocjtech.us> - 1.15.1-1
+- Update to 1.15.1
+
 * Fri Jun 13 2014 Orion Poplawski <orion@cora.nwra.com> - 1.12.4-1
 - Update to 1.12.4
 
