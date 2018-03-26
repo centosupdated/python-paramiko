@@ -10,7 +10,7 @@
 
 Name:          python-%{srcname}
 Version:       2.1.1
-Release:       2%{?dist}
+Release:       4%{?dist}
 Provides:       python2-paramiko = %{version}-%{release}
 Summary:       SSH2 protocol library for python
 
@@ -19,12 +19,16 @@ License:       LGPLv2+
 URL:           https://github.com/paramiko/paramiko
 Source0:       %{url}/archive/%{version}/%{srcname}-%{version}.tar.gz
 
+Patch0:        CVE-2018-7750.diff
+
 BuildArch:     noarch
 
 Requires:      python-cryptography
+Requires:      python2-pyasn1
 BuildRequires: python2-devel
 BuildRequires: python-setuptools
 BuildRequires: python-cryptography
+BuildRequires: python2-pyasn1
 %global paramiko_desc \
 Paramiko (a combination of the esperanto words for "paranoid" and "friend") is\
 a module for python 2.3 or greater that implements the SSH2 protocol for secure\
@@ -72,7 +76,7 @@ Requires:      %{name} = %{version}-%{release}
 This is the documentation and demos.
 
 %prep
-%autosetup -n %{srcname}-%{version}
+%autosetup -n %{srcname}-%{version} -p1
 
 chmod a-x demos/*
 sed -i -e '/^#!/,1d' demos/*
@@ -116,6 +120,17 @@ rm -f html/.buildinfo
 %doc html/ demos/
 
 %changelog
+* Thu Mar 22 2018 Pavel Cahyna <pcahyna@redhat.com> - 2.1.1-4
+- Add a dependency on python2-pyasn1. It used to be a dependency
+  of python2-cryptography, but it is not the case with newer versions.
+  (RHBZ #1559133)
+
+* Wed Mar 21 2018 Pavel Cahyna <pcahyna@redhat.com> - 2.1.1-3
+- Fix a security flaw (CVE-2018-7750) in Paramiko's server
+  mode (emphasis on **server** mode; this does **not** impact *client* use!)
+  Backported from 2.1.5.
+  Resolves #1557142
+
 * Fri May 12 2017 Pavel Cahyna <pcahyna@redhat.com> - 2.1.1-2
 - Rebuild for RHEL 7.4 Extras
 
