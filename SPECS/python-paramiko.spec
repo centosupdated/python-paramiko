@@ -10,7 +10,7 @@
 
 Name:          python-%{srcname}
 Version:       2.1.1
-Release:       4%{?dist}
+Release:       5%{?dist}
 Provides:       python2-paramiko = %{version}-%{release}
 Summary:       SSH2 protocol library for python
 
@@ -67,7 +67,7 @@ Python 3 version.
 %package doc
 Summary:       Docs and demo for SSH2 protocol library for python
 BuildRequires: /usr/bin/sphinx-build
-BuildRequires: python-sphinx-theme-alabaster
+BuildRequires: python2-sphinx-theme-alabaster
 Requires:      %{name} = %{version}-%{release}
 
 %description doc
@@ -120,6 +120,9 @@ rm -f html/.buildinfo
 %doc html/ demos/
 
 %changelog
+* Fri Jul 20 2018 Jake Hunsaker <jhunsake@redhat.com> - 2.1.1-5
+- Rebuild for move from Extras to Base for 7.6
+
 * Thu Mar 22 2018 Pavel Cahyna <pcahyna@redhat.com> - 2.1.1-4
 - Add a dependency on python2-pyasn1. It used to be a dependency
   of python2-cryptography, but it is not the case with newer versions.
