@@ -1,0 +1,25 @@
+--- a/dev-requirements.txt
++++ b/dev-requirements.txt
+@@ -16,7 +16,5 @@ codecov==2.1.12
+ # Documentation tools
+ alabaster==0.7.13
+ releases>=2.1
+-# Debuggery
+-icecream>=2.1
+ # Self (sans GSS which is a pain to bother with most of the time)
+ -e ".[invoke]"
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -10,12 +10,6 @@ from .loop import LoopSocket
+ from .stub_sftp import StubServer, StubSFTPServer
+ from .util import _support
+ 
+-from icecream import ic, install as install_ic
+-
+-
+-install_ic()
+-ic.configureOutput(includeContext=True)
+-
+ 
+ # Perform logging by default; pytest will capture and thus hide it normally,
+ # presenting it on error/failure. (But also allow turning it off when doing
